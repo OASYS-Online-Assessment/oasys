@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OasysBackendState v1.4.1
+ * OasysBackendState v1.4.2
  * This class replaces sessions for storing temporary data on the server side for a specific user. It stores data
  * in a database table instead of files, which makes it usable in a load-balanced environment.
  * Each user is identified by a stateId stored in a cookie sent alongside each request like session cookies.
@@ -18,6 +18,7 @@
  * 			checked current-state expiry independently and used direct activity cutoffs preserving timeout boundaries
  * v1.4.1	open and close the backend state log only when appending an error; report append failures to the PHP error log
  * 			record initialization errors even if a state ID has not been assigned yet
+ * v1.4.2	initialize and expire backend states atomically to support concurrent requests
  *
  * usage:
  *    Creating a new instance or getting one that already exists:
@@ -77,20 +78,14 @@ class OasysBackendState
 		//clean out any states that have overstayed their welcome
 		static::cleanStaleStates();
 
-		//Check expiry independently of probabilistic cleanup, before refreshing activity.
+		//Create or refresh the row atomically: concurrent requests can share the same cookie.
+		//Clear expired data before updating active so an expired login cannot be revived.
 		//The extra minute preserves the previous whole-minute TIMESTAMPDIFF boundary.
-		$query = "SELECT COUNT(*) FROM stateBackend WHERE stateId = ? AND active > NOW() - INTERVAL ? MINUTE";
-		$res = $this->db->fetchValue($query, [$this->stateId, static::$timeOut + 1]);
-		if ($res['data'] === 0) {
-			//Remove only this expired session; this is required even when global cleanup is skipped.
-			$query = "DELETE FROM stateBackend WHERE stateId = ? AND active <= NOW() - INTERVAL ? MINUTE";
-			$this->db->execute($query, [$this->stateId, static::$timeOut + 1]);
-			//if no state exists in database yet insert it
-			$this->db->insert('stateBackend', ['stateId' => $this->stateId]);
-		} else {
-			//if state does exist, update timestamp to mark it as active
-			$this->updateTimeStamp();
-		}
+		$query = "INSERT INTO stateBackend (stateId) VALUES (?)
+			ON DUPLICATE KEY UPDATE
+				data = IF(active <= NOW() - INTERVAL ? MINUTE, NULL, data),
+				active = CURRENT_TIMESTAMP()";
+		$this->db->execute($query, [$this->stateId, static::$timeOut + 1]);
 
 	}
 

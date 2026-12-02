@@ -2,6 +2,12 @@
 
 All notable changes to OASYS are documented in this file.
 
+## \[3.6.34] - 2026-12-02
+
+### Fixed
+
+- Prevent duplicate-key errors in backend state initialization when concurrent requests, such as dashboard widget refreshes, arrive after session expiry. Clear expired login data atomically while preserving active sessions.
+
 ## \[3.6.33] - 2026-11-27
 
 ### Added
