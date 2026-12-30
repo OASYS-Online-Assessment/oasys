@@ -235,18 +235,22 @@
     display: none;
 }
 
-#assetListPlugin{
-    height: 100%;
-    max-height: none;
-    width:430px;
-    border-bottom:0px solid #ccc;
-    margin-top: 0;
+#assetListPlugin {
+    /* Keep the file list from expanding the table row beyond the dialog. */
+    position: absolute;
+    inset: 0;
+    /* The dialog body is capped at 80vh. Allow for the toolbar and panel borders. */
+    max-height: calc(80vh - 74px);
 }
 #bc_container_mediaPlugin {
     display: none;
 }
 #filezcontainer_mediaPlugin {
     height: 100% !important;
+}
+#filez_mediaPlugin {
+    /* Overlay scrollbars do not reserve a gutter. */
+    padding-right: 20px;
 }
 #assetslistTable{
     box-sizing: border-box;
@@ -303,7 +307,8 @@
     line-height: 1.2;
 }
 
-.filerContainer{
+#assetslistTable .filerContainer {
+    position: relative;
     width: 430px;
     border-right: 1px solid #e2edf4;
     background: #fff;

@@ -2,6 +2,12 @@
 
 All notable changes to OASYS are documented in this file.
 
+## \[3.6.35] - 2026-12-30
+
+### Fixed
+
+- Restore scrolling in the Content Manager media library when the file list exceeds the available space. Keep filenames clear of the scrollbar.
+
 ## \[3.6.34] - 2026-12-02
 
 ### Fixed
